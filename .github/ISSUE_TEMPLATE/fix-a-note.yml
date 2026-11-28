@@ -1,0 +1,32 @@
+name: Fix a note
+description: Something in a note is wrong, unclear or missing.
+title: "Fix: "
+labels: ["content"]
+body:
+  - type: input
+    id: note
+    attributes:
+      label: Note
+      description: Its address on the site or its file.
+      placeholder: /ai/graph/softmax or content/ai/foundations/softmax.md
+    validations:
+      required: true
+  - type: dropdown
+    id: kind
+    attributes:
+      label: What's wrong
+      options:
+        - A fact is wrong
+        - It's unclear
+        - A relation is wrong or missing
+        - A source is missing or broken
+        - Something else
+    validations:
+      required: true
+  - type: textarea
+    id: details
+    attributes:
+      label: Details
+      description: What it says now, what it should say, and a source if you have one.
+    validations:
+      required: true

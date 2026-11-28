@@ -1,7 +1,8 @@
 # See https://help.github.com/articles/ignoring-files/ for more about ignoring files.
 
 notes/*
-docs/*
+# README images are public
+!docs/media/
 COMPROMISES.md
 
 # Temporarily ignoring dsa content as they're not ready for public consumption yet. Will be re-added once ready.

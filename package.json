@@ -9,14 +9,17 @@
   },
   "scripts": {
     "graph": "node scripts/build-graph.ts",
-    "check": "node scripts/build-graph.ts --check",
-    "previews": "node scripts/link-previews.ts",
     "dev": "pnpm graph && next dev",
     "build": "pnpm graph && next build",
+    "check": "pnpm typecheck && pnpm lint && pnpm test && pnpm check:content && pnpm build && pnpm check:links",
+    "check:content": "node scripts/build-graph.ts --check",
+    "check:links": "node scripts/check-links.ts",
+    "previews": "node scripts/link-previews.ts",
     "lint": "eslint",
     "typecheck": "next typegen && tsc --noEmit",
     "test": "node --test \"scripts/**/*.test.ts\"",
-    "stress": "node scripts/generate-stress-graph.ts"
+    "stress": "node scripts/generate-stress-graph.ts",
+    "seed-issues": "node scripts/seed-issues.ts"
   },
   "dependencies": {
     "@lucasmarkes/hairline": "0.5.1",
