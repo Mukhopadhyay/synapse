@@ -11,8 +11,16 @@ const STEPS: { title: string; body: React.ReactNode }[] = [
       </>
     ),
   },
-  { title: "Open a pull request", body: "Checks confirm the frontmatter is valid, the slug is unique and every link resolves." },
-  { title: "Merged and live", body: "The site rebuilds and your note joins the map, with you listed as a contributor." },
+  {
+    title: "Open a pull request",
+    body: (
+      <>
+        <code className="rounded-chip bg-surface-raised px-1.5 font-mono text-code">pnpm check</code> runs on it: known frontmatter keys, a unique slug,
+        links that resolve or become ghosts, no loops in requires or extends, and no note that needs a harder one.
+      </>
+    ),
+  },
+  { title: "Merged and live", body: "The site rebuilds and your note joins the map. Your commits stay in its history." },
 ];
 
 /** The four steps from picking a note to seeing it on the map. */

@@ -52,6 +52,8 @@ const COLLIDE_PADDING = 3;
 /** Alpha a gentle start or a release begins from, and the decay that takes it to rest in ~72 ticks (1.2s). */
 export const SETTLE_ALPHA = 0.3;
 export const SETTLE_DECAY = 0.076;
+/** Alpha the map loads with: the build's positions are already at rest, so this only lets them settle in place. */
+export const LOAD_ALPHA = 0.05;
 /** Ticks the build runs from scratch. */
 const LAYOUT_TICKS = 400;
 

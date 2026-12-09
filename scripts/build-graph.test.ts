@@ -7,7 +7,7 @@ import { after, describe, it } from "node:test";
 import { promisify } from "node:util";
 
 import type { GraphData } from "../src/lib/content/schema.ts";
-import { nodeRadius } from "../src/lib/graph/node-size.ts";
+import { countRadius, GHOST_MIN_RADIUS, NOTE_RADIUS, noteRadius } from "../src/lib/graph/node-size.ts";
 import { computeLayout } from "./lib/layout.ts";
 
 const run = promisify(execFile);
@@ -54,6 +54,46 @@ describe("pnpm check", () => {
     const { code, output } = await build("typo", ["--check"]);
     assert.equal(code, 1);
     assert.match(output, /no note called "atention". Did you mean "attention"\?/);
+  });
+
+  it("fails when a note depends on a harder one", async () => {
+    const { code, output } = await build("levels", ["--check"]);
+    assert.equal(code, 1);
+    assert.match(output, /"Alpha" is foundational, but "Beta" is intermediate/);
+  });
+
+  it("only warns about editorial problems when building rather than checking", async () => {
+    const dir = await mkdtemp(path.join(tmpdir(), "synapse-test-"));
+    const { code, output } = await build("levels", ["--out", path.join(dir, "graph.json"), "--bodies", path.join(dir, "bodies"), "--previews", path.join(dir, "previews")]);
+    await rm(dir, { recursive: true, force: true });
+    assert.equal(code, 0, output);
+    assert.match(output, /warning[\s\S]*"Alpha" is foundational, but "Beta" is intermediate.*pnpm check fails on this/);
+  });
+
+  it("fails on a loop that mixes requires and extends", async () => {
+    const { code, output } = await build("mixed-cycle", ["--check"]);
+    assert.equal(code, 1);
+    assert.match(output, /alpha requires beta, which extends alpha/);
+  });
+
+  it("fails on a written note with no resources or example, and passes one that has both", async () => {
+    const { code, output } = await build("written", ["--check"]);
+    assert.equal(code, 1);
+    assert.match(output, /alpha\.md\n.*lists no resources/);
+    assert.match(output, /has no example/);
+    assert.doesNotMatch(output, /beta\.md/);
+  });
+
+  it("fails on a folder that isn't a listed cluster", async () => {
+    const { code, output } = await build("unlisted-cluster", ["--check"]);
+    assert.equal(code, 1);
+    assert.match(output, /the folder "misc" isn't listed under clusters/);
+  });
+
+  it("warns, without failing, about a dependency already reached another way", async () => {
+    const { code, output } = await build("redundant", ["--check"]);
+    assert.equal(code, 0, output);
+    assert.match(output, /requires: \[gamma\] — already reached through beta → gamma/);
   });
 });
 
@@ -110,9 +150,19 @@ describe("layout", () => {
 });
 
 describe("node size", () => {
-  it("grows steeply with links and caps at 16", () => {
-    assert.equal(nodeRadius(0), 3);
-    assert.ok(nodeRadius(4) / nodeRadius(1) > 1.9);
-    assert.equal(nodeRadius(100), 16);
+  it("follows importance, from the smallest note to the largest", () => {
+    assert.equal(noteRadius({ importance: 0, ghost: false }), NOTE_RADIUS.min);
+    assert.equal(noteRadius({ importance: 1, ghost: false }), NOTE_RADIUS.max);
+    assert.ok(noteRadius({ importance: 0.25, ghost: false }) > noteRadius({ importance: 0.05, ghost: false }));
+  });
+
+  it("keeps ghost rings readable", () => {
+    assert.equal(noteRadius({ importance: 0, ghost: true }), GHOST_MIN_RADIUS);
+  });
+
+  it("sizes tag nodes by how many notes carry the tag, capped at the largest note", () => {
+    assert.equal(countRadius(0), 3);
+    assert.ok(countRadius(4) / countRadius(1) > 1.9);
+    assert.equal(countRadius(100), NOTE_RADIUS.max);
   });
 });

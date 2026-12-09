@@ -1,0 +1,4 @@
+---
+title: Beta
+extends: [alpha]
+---

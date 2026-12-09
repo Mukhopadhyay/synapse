@@ -19,6 +19,18 @@ export function countBodyWords(markdown: string): number {
   return words;
 }
 
+/** Whether the body shows something besides prose: a code block, or a formula (display or inline math). */
+export function hasExample(markdown: string): boolean {
+  let found = false;
+  visit(parser.parse(markdown), (node) => {
+    if (node.type === "code" || node.type === "math" || node.type === "inlineMath") {
+      found = true;
+      return false;
+    }
+  });
+  return found;
+}
+
 /** Body prose as plain text for the search index: headings included, code and math left out. */
 export function bodyText(markdown: string): string {
   const parts: string[] = [];

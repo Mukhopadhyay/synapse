@@ -1,20 +1,38 @@
+import { blobUrl } from "@/config/site";
+
+const linkClass = "rounded-chip text-foreground underline-offset-4 hover:underline";
+
 const ROWS = [
   { key: "Content", value: "Markdown with YAML frontmatter, versioned in git" },
   { key: "Site", value: "Next.js static export on Vercel — no accounts, no tracking" },
-  { key: "Graph", value: "Canvas 2D, d3-force and graphology; layout computed at build time" },
+  { key: "Graph", value: "Canvas 2D, d3-force and graphology; layout computed at build time, so the map loads at rest" },
   { key: "Type", value: "Newsreader for titles, Geist for everything else" },
   {
     key: "Figures",
     value: (
       <>
-        <a href="https://hairline.lucasmarkes.com" target="_blank" rel="noreferrer" className="rounded-chip text-foreground underline-offset-4 hover:underline">
+        <a href="https://hairline.lucasmarkes.com" target="_blank" rel="noreferrer" className={linkClass}>
           Hairline
         </a>{" "}
         by Lucas Marques, MIT
       </>
     ),
   },
-  { key: "Licence", value: "Code MIT · Notes CC BY-SA 4.0" },
+  {
+    key: "Licence",
+    value: (
+      <>
+        Code{" "}
+        <a href={blobUrl("LICENSE")} target="_blank" rel="noreferrer" className={linkClass}>
+          MIT
+        </a>{" "}
+        · Notes{" "}
+        <a href={blobUrl("content/LICENSE")} target="_blank" rel="noreferrer" className={linkClass}>
+          CC BY-SA 4.0
+        </a>
+      </>
+    ),
+  },
 ];
 
 export function Colophon() {

@@ -50,6 +50,12 @@ export const MENTIONS = {
   hiddenByDefault: true,
 } as const satisfies RelationDefinition;
 
+/**
+ * The dependency relations: directed and acyclic, so "A needs B first" for each. Cycles are checked across all of
+ * them together, levels may only rise along them, and node size follows how much depends on a note through them.
+ */
+export const DEPENDENCY_KEYS = RELATION_KEYS.filter((key) => RELATIONS[key].acyclic);
+
 export type EdgeKind = RelationKey | "mentions";
 
 /** Every edge kind in legend order: the four relations, then mentions. */
@@ -83,6 +89,9 @@ export const STUB_WORD_LIMIT = 100;
 
 export const LEVELS = ["foundational", "intermediate", "advanced"] as const;
 export type Level = (typeof LEVELS)[number];
+
+/** Position in LEVELS: a note may depend only on notes at its own rank or below. */
+export const levelRank = (level: Level) => LEVELS.indexOf(level);
 
 export const LEVEL_LABELS: Record<Level, string> = {
   foundational: "Foundational",

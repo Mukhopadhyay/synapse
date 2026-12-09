@@ -71,6 +71,8 @@ function context2d(canvas: HTMLCanvasElement) {
 
 /** Input on the map that stops idle drift. */
 const DRIFT_INPUTS = ["pointerdown", "pointermove", "wheel", "touchstart"] as const;
+/** Phones and tablets never drift: a map that turns under a finger makes taps miss, and a fresh load should look the same. */
+const touchOnly = () => window.matchMedia("(hover: none) and (pointer: coarse)").matches;
 
 /**
  * The map's renderer: draws the model on Canvas 2D and turns pointer input into hover, open, drag
@@ -520,6 +522,7 @@ export function createCanvasRenderer(canvases: MapCanvases, model: MapModel): Ma
       const { hoveredId, selectedId, focusedId, draggingId, mapHidden } = store();
       return (
         !prefersReducedMotion() &&
+        !touchOnly() &&
         !document.hidden &&
         !mapHidden &&
         !hoveredId &&

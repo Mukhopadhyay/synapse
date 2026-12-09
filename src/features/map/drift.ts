@@ -46,7 +46,7 @@ type DriftHooks = {
 };
 
 /**
- * Idle drift: after 8s without input the camera starts a slow spin, driven by the renderer's own
+ * Idle drift: after IDLE_MS without input the camera starts a slow spin, driven by the renderer's own
  * frame loop (`frame`). Any input stops it at once (`interrupt`), keeping where it got to.
  * The idle wait is a plain timeout, so nothing ticks while the map rests.
  */

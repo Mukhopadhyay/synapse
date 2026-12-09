@@ -8,7 +8,8 @@ import { readFile, writeFile } from "node:fs/promises";
 import { parseArgs } from "node:util";
 
 import type { EdgeKind, GraphData, GraphEdge, GraphNode } from "../src/lib/content/schema.ts";
-import { GHOST_MIN_RADIUS, nodeRadius } from "../src/lib/graph/node-size.ts";
+import { noteRadius } from "../src/lib/graph/node-size.ts";
+import { computeImportance } from "./lib/importance.ts";
 import { computeLayout } from "./lib/layout.ts";
 
 const { values: args } = parseArgs({
@@ -61,19 +62,18 @@ for (const { source, target } of edges) {
   degree.set(target, (degree.get(target) ?? 0) + 1);
 }
 
+const importance = computeImportance(drafts.map((node) => node.id), edges);
+const ranked = drafts.map((node) => ({ ...node, importance: node.ghost ? 0 : (importance.get(node.id) ?? 0) }));
+
 const started = performance.now();
 const positions = computeLayout(
-  drafts.map((node) => {
-    const size = nodeRadius(degree.get(node.id) ?? 0);
-    return { ...node, size: node.ghost ? Math.max(GHOST_MIN_RADIUS, size) : size };
-  }),
+  ranked.map((node) => ({ ...node, size: noteRadius(node) })),
   edges,
 );
 console.log(`Layout of ${nodeCount} nodes, ${edgeCount} edges: ${Math.round(performance.now() - started)}ms`);
 
-const nodes: GraphNode[] = drafts.map((node) => ({
+const nodes: GraphNode[] = ranked.map((node) => ({
   ...node,
-  importance: 0,
   relationCount: degree.get(node.id) ?? 0,
   ...positions.get(node.id)!,
 }));

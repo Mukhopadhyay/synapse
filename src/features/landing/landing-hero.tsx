@@ -4,7 +4,9 @@ import { SLIPBOX } from "@/config/slipbox";
 import type { GraphData } from "@/lib/content/schema";
 import { slipboxCards } from "@/lib/graph/slipbox-cards";
 
-import { totalNotes, type FieldStats } from "./field-stats";
+import { describeCounts, plural } from "@/lib/graph/note-counts";
+
+import { totalCounts, type FieldStats } from "./field-stats";
 import { HeroFigure } from "./hero-figure";
 import { LoadGraphLink } from "./load-graph-link";
 
@@ -16,14 +18,12 @@ function heroSlipbox(data: GraphData, fields: FieldStats[]) {
   return { slipbox, field: field.name, fieldNotes: field.notes };
 }
 
-const plural = (count: number, word: string) => `${count} ${word}${count === 1 ? "" : "s"}`;
-
 export function LandingHero({ data, fields }: { data: GraphData; fields: FieldStats[] }) {
   const figure = heroSlipbox(data, fields);
   return (
     <section aria-labelledby="landing-title" className="grid gap-12 pt-10 pb-24 split:grid-cols-[minmax(0,30rem)_minmax(0,38rem)] split:justify-between split:gap-16 split:pt-18">
       <div className="split:pt-5.5">
-        <p className="font-mono text-meta text-faint">An open knowledge graph · v2</p>
+        <p className="font-mono text-meta text-faint">An open knowledge graph</p>
         <h1 id="landing-title" className="mt-4 font-serif text-display text-balance text-foreground max-sm:text-display-mobile">
           A map of how ideas lean on each other.
         </h1>
@@ -38,7 +38,7 @@ export function LandingHero({ data, fields }: { data: GraphData; fields: FieldSt
           </Button>
         </div>
         <p className="mt-10 font-mono text-meta text-faint">
-          {plural(totalNotes(fields), "note")} · {plural(fields.length, "field")} ·{" "}
+          {describeCounts(totalCounts(fields))} · {plural(fields.length, "field")} ·{" "}
           <a href={repoUrl} target="_blank" rel="noreferrer" className="rounded-chip text-muted-foreground transition-colors duration-instant hover:text-foreground">
             github.com/{REPO.owner}/{REPO.name}
           </a>
