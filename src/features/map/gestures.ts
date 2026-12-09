@@ -2,7 +2,8 @@ import type { CameraControl, Point } from "./camera";
 import { wheelZoomFactor } from "./zoom";
 
 /** A pointer moving less than this between press and release is a tap, not a drag or pan. */
-const TAP_TOLERANCE = 4;
+/** How far a press may wander and still count as a tap, in px: a fingertip wobbles more than a mouse. */
+const TAP_TOLERANCE = { mouse: 4, touch: 10 };
 /** After the camera moves on its own, the mouse must travel this far before hover picks again. */
 const HOVER_RESUME_DISTANCE = 2;
 
@@ -79,7 +80,8 @@ export function attachGestures(canvas: HTMLCanvasElement, camera: CameraControl,
     }
 
     if (gesture?.kind === "press" && pointers.has(event.pointerId)) {
-      if (Math.hypot(point.x - gesture.start.x, point.y - gesture.start.y) < TAP_TOLERANCE) return;
+      const tolerance = gesture.pointerType === "mouse" ? TAP_TOLERANCE.mouse : TAP_TOLERANCE.touch;
+      if (Math.hypot(point.x - gesture.start.x, point.y - gesture.start.y) < tolerance) return;
       handlers.interact();
       if (gesture.id) {
         handlers.dragStart(gesture.id, camera.toGraph(gesture.start));

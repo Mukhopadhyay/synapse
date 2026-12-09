@@ -17,7 +17,7 @@ import {
 } from "@/lib/content/schema";
 import { DURATION, fadeDuration, tween } from "@/lib/motion";
 import { breadcrumb } from "@/lib/graph/note-view";
-import { GHOST_MIN_RADIUS, HUB_LINKS, nodeRadius, prominence } from "@/lib/graph/node-size";
+import { countRadius, HUB_LINKS, noteRadius, prominence } from "@/lib/graph/node-size";
 import { useMapStore } from "@/lib/store/map-store";
 
 import { createLiveLayout } from "./live-layout";
@@ -152,10 +152,9 @@ function buildGraph(data: GraphData, domains: string[]) {
     mapLinks.set(target, (mapLinks.get(target) ?? 0) + 1);
   }
   nodes.forEach((node, order) => {
-    const size = nodeRadius(node.relationCount);
     graph.addNode(node.id, {
       label: node.title,
-      size: node.ghost ? Math.max(GHOST_MIN_RADIUS, size) : size,
+      size: noteRadius(node),
       ghost: node.ghost,
       colorKey: `${node.domain}/${node.cluster ?? ""}`,
       order,
@@ -210,7 +209,7 @@ export function createMapModel(data: GraphData, domains: string[]) {
     const extra: Parameters<typeof layout.add>[0] = { nodes: [], links: [] };
     [...tagNotes].forEach(([tag, ids], index) => {
       const id = `${TAG_PREFIX}${tag}`;
-      const size = nodeRadius(ids.length);
+      const size = countRadius(ids.length);
       graph.addNode(id, { label: `#${tag}`, size, ghost: false, colorKey: "tag", order: Infinity, mapLinks: ids.length, phase: hashUnit(id) });
       const points = ids.map((note) => layout.position(note)).filter((point) => !!point);
       const angle = index * 2.4;

@@ -1,0 +1,8 @@
+blank_issues_enabled: true
+contact_links:
+  - name: Ask a question
+    url: https://github.com/Mukhopadhyay/synapse/issues/new?labels=question&title=Question%3A+
+    about: Discussions aren't on yet, so questions go in an issue labelled "question".
+  - name: How to contribute
+    url: https://github.com/Mukhopadhyay/synapse/blob/HEAD/CONTRIBUTING.md
+    about: How notes are written, checked and merged.

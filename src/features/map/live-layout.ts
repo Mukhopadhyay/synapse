@@ -2,6 +2,7 @@ import { useSettingsStore } from "@/features/settings/settings-store";
 import {
   applyForces,
   createForceSimulation,
+  LOAD_ALPHA,
   refreshCollide,
   runToRest,
   setLinks,
@@ -47,8 +48,8 @@ export type LayoutInput = {
 };
 
 /**
- * The live force simulation. It starts from the build's positions with low energy, so the graph
- * settles in about a second, then stops: no ticks and no redraws until something wakes it
+ * The live force simulation. It starts from the build's positions with very low energy (LOAD_ALPHA), so
+ * the graph only settles in place, then stops: no ticks and no redraws until something wakes it
  * (a drag or a force change). The map's frame loop calls `step`; d3's own timer is never used.
  * Under reduced motion, settling happens off-screen in one go.
  */
@@ -69,12 +70,12 @@ export function createLiveLayout(input: LayoutInput) {
   /** Pill guards only apply once someone has dragged: the load settle must not depend on the selection, zoom or window size. */
   let dragged = false;
 
-  function wake() {
-    simulation.alpha(Math.max(simulation.alpha(), SETTLE_ALPHA));
+  function wake(alpha = SETTLE_ALPHA) {
+    simulation.alpha(Math.max(simulation.alpha(), alpha));
     if (reduced && !dragging) runToRest(simulation);
   }
 
-  wake();
+  wake(LOAD_ALPHA);
 
   return {
     /** Follows force and node-size settings until the returned cleanup runs. */

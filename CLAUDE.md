@@ -2,11 +2,9 @@
 
 An open-source, Obsidian-style knowledge graph of interconnected concepts, starting with LLMs (System Design and Backend come later as sibling domains). The graph is the product: people explore a map of concepts, open a note to read it, and follow its typed relations. Notes that don't exist yet appear as ghost nodes that invite contribution.
 
-This is v2, a rewrite from scratch. Nothing from v1 is migrated; don't look for or recreate v1 code.
-
 ## Reference docs (local only)
 
-`docs/` holds the maintainer's design docs. It is **gitignored**, so search tools that respect `.gitignore` won't find it: open these files by explicit path. Never `git add` anything in `docs/`, and never copy large parts of it into committed files.
+`docs/` holds the maintainer's design docs (only `docs/media/`, the README images, is public). The rest is **gitignored**, so search tools that respect `.gitignore` won't find it: open these files by explicit path. Never `git add` anything in `docs/`, and never copy large parts of it into committed files.
 
 | File | Read it before |
 | --- | --- |
@@ -28,7 +26,7 @@ If `docs/` is missing (a contributor's clone), work from this file alone.
 
 ## Stack
 
-Next.js (App Router, `output: 'export'`), TypeScript (strict), Tailwind CSS v4, shadcn/ui on Radix, Zustand, a Canvas 2D renderer + d3-force (live physics, shared with the build's layout) + graphology (`graphology-metrics`, `graphology-communities-louvain`, `graphology-shortest-path`), sonner, unified/remark/rehype (GFM, KaTeX, Shiki; hast-util-from-html for link previews), sharp (build-time link-preview images), gray-matter, Zod, cmdk, MiniSearch, lucide-react, pnpm.
+Next.js (App Router, `output: 'export'`), TypeScript (strict), Tailwind CSS v4, shadcn/ui on Radix, Zustand, a Canvas 2D renderer + d3-force (live physics, shared with the build's layout) + graphology (`graphology-metrics`), culori (token colours for the canvas), sonner, vaul (the mobile sheet), unified/remark/rehype (GFM, KaTeX, Shiki; hast-util-from-html for link previews and the link check), sharp (build-time link-preview images), gray-matter, Zod, cmdk, MiniSearch, lucide-react, `@lucasmarkes/hairline` (landing and contribute figures), pnpm.
 
 Ask before adding a dependency that isn't listed here.
 
@@ -36,25 +34,31 @@ Ask before adding a dependency that isn't listed here.
 
 ```
 content/
-  <domain>/_domain.yml          # display name, colour, description
+  LICENSE                       # notes are CC BY-SA 4.0 (code is MIT, ./LICENSE)
+  <domain>/_domain.yml          # display name, colour, description, clusters
   <domain>/<cluster>/<slug>.md  # one note per file
-  _templates/note.md            # used by `pnpm new` and "Write this note"
+  _templates/note.md            # used by "Write this note" and the issue seeds
 scripts/
-  build-graph.ts                # parse → validate → enrich → layout → emit
-  new-note.ts                   # interactive scaffold
-  __fixtures__/                 # tiny graphs for tests (cycle, ghost, duplicate slug, bad key)
+  build-graph.ts                # parse → validate → enrich → layout → emit (also `pnpm check:content`)
+  lib/validate.ts               # cycles, levels, written-note and redundancy checks
+  check-links.ts                # every internal link in out/ resolves
+  seed-issues.ts                # prints `gh issue create` commands for ghosts and stubs
+  __fixtures__/                 # tiny graphs and a tiny site for the tests
 src/
-  app/page.tsx                  # Map view
-  app/page.tsx                  # splash (first visit), then the last domain graph
-  app/[domain]/graph/page.tsx   # a domain's map
-  app/[domain]/graph/[slug]/page.tsx  # static note page over its domain's map
+  app/page.tsx                  # landing page
+  app/not-found.tsx             # themed 404 (out/404.html)
+  app/(app)/graph/page.tsx      # the all-fields map
+  app/(app)/[domain]/graph/[slug]/page.tsx  # static note page over its domain's map
+  app/(app)/[domain]/list/      # the list view
+  app/(app)/contribute/page.tsx # how to contribute
+  config/site.ts                # repo, REPO_BRANCH and SITE_URL: every GitHub and absolute link
   features/map/                 # canvas renderer, live layout, camera, gestures
-  features/path/                # layered prerequisite view
   features/panel/               # note panel, relations list
   features/search/              # cmdk palette + MiniSearch index
   lib/content/schema.ts         # Zod schema, shared by build script and app
-  lib/graph/                    # graphology helpers: prereqs, shortest path
+  lib/graph/                    # forces, node size, note counts
   components/ui/                # shadcn
+.github/                        # CI, issue forms, PR template
 public/graph.json               # build output (gitignored)
 ```
 
@@ -64,7 +68,9 @@ Content contributors should never need to open `src/`.
 
 - Path is identity: filename = slug, first folder = domain, second folder = optional cluster.
 - Slugs are globally unique, so `[[caching]]` works from any domain. Qualified `[[domain/slug]]` only on a collision.
-- Frontmatter: `title` (required), `summary`, the relation keys, `tags`, `level` (`beginner | intermediate | advanced`), optional `aliases` and `resources`. Unknown keys are errors.
+- Frontmatter: `title` (required), `summary`, the relation keys, `tags`, `level` (`foundational | intermediate | advanced`), optional `aliases` and `resources`. Unknown keys are errors.
+- A note with fewer than 100 words of prose is a stub. A written note needs at least one `resources` entry and one code block or formula.
+- `requires` and `extends` are the dependency relations: together they must be acyclic, and a note can't depend on one with a harder `level`.
 - Relations (authors write outgoing only; backlinks are computed):
   - `requires`: directed, must be acyclic, solid line with arrow
   - `extends`: directed ("is a kind of"), must be acyclic, solid line with hollow arrow
@@ -79,14 +85,14 @@ Content contributors should never need to open `src/`.
 1. Parse `content/**/*.md` with gray-matter; validate with the Zod schema.
 2. Extract wikilinks with a remark plugin.
 3. Resolve targets; unresolved ones become ghost nodes (a warning, not an error).
-4. Fail on: bad YAML, unknown keys, duplicate slugs, self-links, cycles in `requires`/`extends`.
-5. Enrich: Git dates and authors, link counts for node size, PageRank over `requires` (kept for learning paths), Louvain as a fallback cluster.
+4. Fail on: bad YAML, unknown keys, duplicate slugs, self-links, a folder not listed as a cluster, cycles in `requires`/`extends` (alone or mixed), a note that depends on a harder one, and a written note with no resource or example. Warn on a dependency the note already reaches another way. The level and written-note rules are errors only under `--check` (`pnpm check:content`, CI); `pnpm dev` and `pnpm build` report them as warnings.
+5. Enrich: PageRank over `requires` and `extends` (node size: "how much depends on it"), link counts. Planned: Git dates and authors, Louvain as a fallback cluster.
 6. Lay out once with the shared d3-force setup (`src/lib/graph/forces.ts`) from a **fixed seed**; store `x`, `y` on each node, so the live map starts at rest.
 7. Emit `public/graph.json` (no bodies) and render each body to HTML.
 
 Error messages must be readable by a non-developer: `requires: [atention] — no note called "atention". Did you mean "attention"?`
 
-The same script backs `pnpm check`, which CI runs on every PR.
+The same script backs `pnpm check:content`. `pnpm check` runs everything CI runs on every PR (`.github/workflows/ci.yml`).
 
 ## Rendering rules
 
@@ -104,7 +110,7 @@ The same script backs `pnpm check`, which CI runs on every PR.
 - `signal` (amber) is reserved for selection, the active path, focus rings and the one ghost-note CTA.
 - Fonts via `next/font`: Geist (UI and body), Geist Mono (code), Newsreader (note titles only).
 - lucide icons only, 16px, stroke 1.75. No emoji anywhere, no gradients, no glows, no looping animation, no spinners under 800ms.
-- The map is the home screen. No landing page, no header bar, no footer.
+- `/` is a short landing page; the map routes have no header bar or footer, and their chrome floats over the canvas.
 - No buttons that do nothing: if a feature isn't built, its control doesn't exist.
 - Respect `prefers-reduced-motion` and `prefers-color-scheme`.
 
@@ -114,13 +120,15 @@ The same script backs `pnpm check`, which CI runs on every PR.
 | --- | --- |
 | `pnpm dev` | build the graph, then run Next in dev |
 | `pnpm build` | build the graph, then the static export |
-| `pnpm check` | run the build script's validation only |
+| `pnpm check` | everything CI runs: typecheck, lint, test, content check, build, link check |
+| `pnpm check:content` | the build script's validation only (fast) |
+| `pnpm check:links` | every internal link in `out/` resolves (after `pnpm build`) |
+| `pnpm seed-issues` | print (never run) `gh issue create` commands for every ghost and stub |
 | `pnpm previews` | refetch every link-card preview (or one with `--url <url>`) into `content/.link-previews.json` |
 | `pnpm typecheck` | `tsc --noEmit` |
 | `pnpm lint` | ESLint |
 | `pnpm test` | build-script tests against `scripts/__fixtures__/` |
 | `pnpm stress` | write a 500-node test graph; open `/ai/graph?graph=stress` in dev |
-| `pnpm new "<Title>"` | scaffold a note |
 
 If a script doesn't exist yet, create it as part of the task that needs it.
 
@@ -128,25 +136,25 @@ If a script doesn't exist yet, create it as part of the task that needs it.
 
 - For anything bigger than a small fix, propose a plan and wait for approval before writing code.
 - Work in small, reviewable steps; stop at the end of each milestone for review.
-- Before calling a task done: `pnpm typecheck`, `pnpm lint`, `pnpm test` (once it exists) and `pnpm build` all pass. For UI work, also run the acceptance checklist in `docs/design-specs.md` in both themes at 390px and 1440px.
+- Before calling a task done: `pnpm check` passes. For UI work, also run the acceptance checklist in `docs/design-specs.md` in both themes at 390px and 1440px.
 - When the docs disagree with each other or with what's practical, stop and ask rather than picking one silently.
 - Don't hand-write Git-derived data (dates, contributors) into content files.
 
 ## Must follow rules
 * Follow the design system and coding conventions strictly.
 * Take a modular, component-based approach to building the UI.
-* Don't rewrite existing components unless absolutelt necessary; prefer extending or composing them.
+* Don't rewrite existing components unless absolutely necessary; prefer extending or composing them.
 * Don't write to the DOM or manipulate it directly; use React and the component system instead.
 * Avoid using raw hex values or Tailwind palette classes directly; use the design system tokens instead.
 * Don't write inline styles and comments everywhere, comments should be only at the component level and at very weird code branches.
 * Be careful of the state management; ensure that state is updated immutably and consistently across components.
-* If you're ever to make any compromises while coding, write them down in the `COMPROMISES.md` file (as a one liner) so that we can pick that up later on.
+* If you're ever to make any compromises while coding, write them down in the `COMPROMISES.md` file (as a one liner; local and gitignored) so that we can pick that up later on.
 * Use as much as shadcn components as possible don't write stuff always by yourself, find if theres existing component from shadcn's registry before creating a new one.
 
-## v0.1 scope
+## Scope
 
-Target: ship by Oct 26, 2026. If time runs short, cut scope (Path view first), not the date.
+Built: the build pipeline and checks, the map with live physics and graph settings, the note panel and static note pages, the list view, search and the command palette, the legend with relation and field toggles, URL state, ghost nodes with "Write this note", marking notes as studied, the landing and contribute pages.
 
-Must ship: the build pipeline and `pnpm check`, the Map view, note panel and static `/<domain>/graph/<slug>` pages, live physics with Obsidian-style graph settings, the local graph, the splash, search and command palette, the legend with relation and domain toggles, URL state, ghost nodes with "Write this note", and at least 40 seed notes (stubs are fine, each with 2–4 real relations).
+Follow-ups: Path view, Connect A → B, learning paths, wikilink hover previews.
 
-Follow-ups, not v0.1: Path view, Connect A → B, learning paths, wikilink hover previews.
+Not planned: accounts or server sync, comments, spaced repetition, quizzes, analytics or tracking.

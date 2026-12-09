@@ -1,0 +1,48 @@
+name: Write a note
+description: Propose a note that doesn't exist yet, or claim one that's waiting.
+title: "Write: "
+labels: ["content"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        A note is one Markdown file in `content/<field>/<cluster>/<slug>.md`. Hollow circles on the map are notes other notes already link to; their issues are labelled `good first issue`.
+  - type: input
+    id: title
+    attributes:
+      label: Title
+      description: Sentence case, as it should appear on the map.
+      placeholder: KV cache
+    validations:
+      required: true
+  - type: input
+    id: summary
+    attributes:
+      label: Summary
+      description: One sentence a newcomer can follow.
+      placeholder: Keeps the keys and values of earlier tokens so each new token doesn't recompute them.
+    validations:
+      required: true
+  - type: textarea
+    id: relations
+    attributes:
+      label: Relations
+      description: Each one as a sentence you can say out loud, using requires, extends, related or contrasts.
+      placeholder: |
+        KV cache requires Attention.
+        KV cache is related to Context window.
+    validations:
+      required: true
+  - type: textarea
+    id: sources
+    attributes:
+      label: Sources
+      description: At least one paper or official doc the note will cite.
+    validations:
+      required: true
+  - type: checkboxes
+    id: writing
+    attributes:
+      label: Writing it
+      options:
+        - label: I'd like to write this note myself.

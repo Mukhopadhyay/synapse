@@ -95,7 +95,10 @@ async function loadNote(
 
   const cluster = parts.length === 2 ? parts[0] : undefined;
   if (cluster && !(cluster in domain.file.clusters)) {
-    report.warn(file, `the folder "${cluster}" isn't listed under clusters in content/${domain.id}/_domain.yml.`);
+    report.error(
+      file,
+      `the folder "${cluster}" isn't listed under clusters in content/${domain.id}/_domain.yml. Add it there ("${cluster}: Display name") or move the note into a listed folder.`,
+    );
   }
 
   let parsedMatter: matter.GrayMatterFile<string>;

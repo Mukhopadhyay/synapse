@@ -1,12 +1,9 @@
 /**
  * Builds the knowledge graph: content/<domain>/[<cluster>/]<slug>.md → public/graph.json.
- * parse → validate → wikilinks → resolve (ghosts) → check cycles → PageRank → d3-force layout → emit → bodies
+ * parse → validate → wikilinks → resolve (ghosts) → check cycles, levels and written notes → PageRank → d3-force layout → emit → bodies
  *
- * TODO (deferred from the vertical slice, see notes/plan.md M3–M4):
- * - Git dates and contributors per note, falling back to "unknown" on shallow clones
- * - Louvain communities as a fallback cluster for notes without a cluster folder
- * - Fixture tests in scripts/__fixtures__/ (cycle, ghost, duplicate slug, bad key) and `pnpm test`
- * - A --watch mode so `pnpm dev` redraws the map when a note is saved
+ * Not built yet: Git dates and contributors per note (falling back to "unknown" on shallow clones),
+ * Louvain communities as a fallback cluster, and a --watch mode for `pnpm dev`.
  *
  * Bodies are rendered to HTML into .synapse/notes/<slug>.json, separate from graph.json so the
  * map payload stays small; /<domain>/graph/<slug> pages read them at build time.
@@ -20,7 +17,8 @@
  *
  * Usage: node scripts/build-graph.ts [--check] [--content <dir>] [--out <file>] [--bodies <dir>] [--search <file>] [--previews <dir>]
  *   --search defaults to search-index.json next to --out
- *   --check  validate only; nothing is written
+ *   --check  validate only; nothing is written. Editorial rules (levels, a written note's resource and example)
+ *            are errors here and warnings otherwise, so a half-finished note never blocks `pnpm dev` or a deploy.
  */
 import { cp, mkdir, readFile, rm, writeFile } from "node:fs/promises";
 import path from "node:path";
@@ -28,7 +26,7 @@ import { parseArgs, styleText } from "node:util";
 
 import { SLIPBOX } from "../src/config/slipbox.ts";
 import type { GraphData, GraphDomain, GraphNode } from "../src/lib/content/schema.ts";
-import { GHOST_MIN_RADIUS, nodeRadius } from "../src/lib/graph/node-size.ts";
+import { noteRadius } from "../src/lib/graph/node-size.ts";
 import { slipboxCards } from "../src/lib/graph/slipbox-cards.ts";
 import { computeImportance } from "./lib/importance.ts";
 import { computeLayout } from "./lib/layout.ts";
@@ -40,7 +38,7 @@ import { createReport, printReport } from "./lib/report.ts";
 import { buildSearchIndex } from "./lib/search-index.ts";
 import { bodyText } from "./lib/word-count.ts";
 import { resolveGraph } from "./lib/resolve.ts";
-import { checkAcyclic } from "./lib/validate.ts";
+import { checkAcyclic, checkLevels, checkRedundant, checkWrittenNotes } from "./lib/validate.ts";
 
 const { values: args } = parseArgs({
   options: {
@@ -64,6 +62,10 @@ const ghostTitles = new Map(
 );
 const { nodes: drafts, edges, files } = resolveGraph(notes, report, ghostTitles);
 checkAcyclic(edges, files, report);
+const editorial = args.check ? report.error : (file: string | undefined, message: string) => report.warn(file, `${message} (pnpm check fails on this.)`);
+checkLevels(notes, edges, editorial);
+checkRedundant(edges, files, report);
+checkWrittenNotes(notes, new Set(drafts.filter((node) => node.stub).map((node) => node.id)), editorial);
 
 /* The landing page's slipbox files real notes, so only the repo's own content is held to it, not fixtures */
 if (contentDir === path.resolve("content")) {
@@ -97,18 +99,15 @@ for (const { source, target, kind } of edges) {
   relationCounts.set(target, (relationCounts.get(target) ?? 0) + 1);
 }
 
+const ranked = drafts.map((node) => ({ ...node, importance: node.ghost ? 0 : (importance.get(node.id) ?? 0) }));
 const positions = computeLayout(
-  drafts.map((node) => {
-    const size = nodeRadius(relationCounts.get(node.id) ?? 0);
-    return { ...node, size: node.ghost ? Math.max(GHOST_MIN_RADIUS, size) : size };
-  }),
+  ranked.map((node) => ({ ...node, size: noteRadius(node) })),
   edges,
 );
 
-const graphNodes: GraphNode[] = drafts
+const graphNodes: GraphNode[] = ranked
   .map((node) => ({
     ...node,
-    importance: node.ghost ? 0 : (importance.get(node.id) ?? 0),
     relationCount: relationCounts.get(node.id) ?? 0,
     ...positions.get(node.id)!,
   }))

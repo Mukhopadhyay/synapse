@@ -8,6 +8,7 @@ import { useProgressStore } from "@/features/progress/progress-store";
 import { Input } from "@/components/ui/input";
 import { Segmented } from "@/components/ui/segmented";
 import { parseGraphPath } from "@/lib/content/note-url";
+import { countNotes, describeCounts } from "@/lib/graph/note-counts";
 import { useGraphStore } from "@/lib/store/graph-store";
 import { useMapStore } from "@/lib/store/map-store";
 
@@ -26,7 +27,6 @@ function parseStatus(value: string | null): StatusFilter {
   return FILTERS.some((filter) => filter.value === value) ? (value as StatusFilter) : "all";
 }
 
-const plural = (count: number, word: string) => `${count} ${word}${count === 1 ? "" : "s"}`;
 
 function ListRoute() {
   const route = parseGraphPath(usePathname());
@@ -70,9 +70,7 @@ function ListBody({ domainId, initialStatus }: { domainId: string; initialStatus
 
   if (!domain) return null;
 
-  const written = all.filter((row) => row.status !== "ghost").length;
-  const stubs = all.filter((row) => row.status === "stub").length;
-  const ghosts = all.length - written;
+  const counts = countNotes(all.map((row) => row.node));
   const studied = all.filter((row) => row.studied).length;
   const onSort = (key: SortKey) =>
     setSort((current) => ({ key, direction: current.key === key ? (current.direction === "asc" ? "desc" : "asc") : key === "title" || key === "cluster" ? "asc" : "desc" }));
@@ -87,7 +85,7 @@ function ListBody({ domainId, initialStatus }: { domainId: string; initialStatus
           <div className="flex flex-col">
             <h1 className="text-note-heading text-foreground">{domain.name} notes</h1>
             <p className="mt-1 text-ui-small font-normal text-faint tabular-nums">
-              {plural(written, "note")} · {plural(stubs, "stub")} · {ghosts} not written yet · {studied} studied
+              {describeCounts(counts)} · {studied} studied
             </p>
           </div>
           <div className="flex flex-wrap items-center gap-2.5">

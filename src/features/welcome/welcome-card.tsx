@@ -12,6 +12,7 @@ import { useMapOverlay } from "@/features/map/use-map-overlay";
 import { useSearchStore } from "@/features/search/search-store";
 import type { DomainColor } from "@/lib/content/relations";
 import { graphHref, isAllFieldsPath } from "@/lib/content/note-url";
+import { describeBreakdown } from "@/lib/graph/note-counts";
 import { useMapStore } from "@/lib/store/map-store";
 import { usePrefsStore } from "@/lib/store/prefs-store";
 
@@ -26,8 +27,6 @@ export type FieldSummary = {
   unwritten: number;
 };
 
-const plural = (count: number, word: string) => `${count} ${word}${count === 1 ? "" : "s"}`;
-
 function FieldRow({ field, onPick }: { field: FieldSummary; onPick: () => void }) {
   return (
     <Link
@@ -40,7 +39,7 @@ function FieldRow({ field, onPick }: { field: FieldSummary; onPick: () => void }
         <span className="text-ui text-foreground">{field.name}</span>
         {field.description && <span className="text-ui-small font-normal text-muted-foreground">{field.description}</span>}
         <span className="mt-1 text-ui-small font-normal text-faint tabular-nums">
-          {field.written} written · {plural(field.stubs, "stub")} · {field.unwritten} not written yet
+          {describeBreakdown(field)}
         </span>
       </span>
       <ArrowRight aria-hidden className="size-icon shrink-0 text-muted-foreground" />
