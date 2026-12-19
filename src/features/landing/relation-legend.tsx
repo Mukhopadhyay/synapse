@@ -23,7 +23,7 @@ function LegendItem({ sample, label, meaning }: { sample: React.ReactNode; label
   );
 }
 
-/** Section 02's key: every relation drawn in its real line style and arrowhead from relations.ts, then unwritten notes. */
+/** Section 03's key: every relation drawn in its real line style and arrowhead from relations.ts, then unwritten notes. */
 export function RelationLegend() {
   return (
     <>

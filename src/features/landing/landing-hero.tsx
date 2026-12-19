@@ -1,50 +1,45 @@
-import { Button } from "@/components/ui/button";
-import { REPO, repoUrl } from "@/config/site";
-import { SLIPBOX } from "@/config/slipbox";
-import type { GraphData } from "@/lib/content/schema";
-import { slipboxCards } from "@/lib/graph/slipbox-cards";
+import Link from "next/link";
 
-import { describeCounts, plural } from "@/lib/graph/note-counts";
+import { Button } from "@/components/ui/button";
+import { listHref } from "@/lib/content/note-url";
+import type { HeroGraphData } from "@/lib/graph/hero-graph";
+import { plural } from "@/lib/graph/note-counts";
 
 import { totalCounts, type FieldStats } from "./field-stats";
-import { HeroFigure } from "./hero-figure";
+import { HeroGraph } from "./hero-graph";
 import { LoadGraphLink } from "./load-graph-link";
 
-/** Fig. 1's cards, from graph.json at build time. A slipbox that no longer matches the content fails the build. */
-function heroSlipbox(data: GraphData, fields: FieldStats[]) {
-  const { slipbox, problems } = slipboxCards(data, SLIPBOX);
-  if (!slipbox) throw new Error(`The landing page's Fig. 1 can't be drawn:\n${problems.join("\n")}`);
-  const field = fields.find((entry) => entry.id === slipbox.domain)!;
-  return { slipbox, field: field.name, fieldNotes: field.notes };
+/** "21 notes · 1 field (LLMs)". */
+function factLine(fields: FieldStats[]) {
+  const names = fields.map((field) => `${field.name}s`).join(", ");
+  return `${plural(totalCounts(fields).total, "note")} · ${plural(fields.length, "field")} (${names})`;
 }
 
-export function LandingHero({ data, fields }: { data: GraphData; fields: FieldStats[] }) {
-  const figure = heroSlipbox(data, fields);
+/** The hero: static copy on the left, the first field's live map on the right; stacked below `split`. */
+export function LandingHero({ graph, fields }: { graph: HeroGraphData; fields: FieldStats[] }) {
   return (
     <section aria-labelledby="landing-title" className="grid gap-12 pt-10 pb-24 split:grid-cols-[minmax(0,30rem)_minmax(0,38rem)] split:justify-between split:gap-16 split:pt-18">
       <div className="split:pt-5.5">
-        <p className="font-mono text-meta text-faint">An open knowledge graph</p>
+        <p className="font-mono text-meta text-faint">Free · open source · no sign-up</p>
         <h1 id="landing-title" className="mt-4 font-serif text-display text-balance text-foreground max-sm:text-display-mobile">
           A map of how ideas lean on each other.
         </h1>
-        <p className="mt-9 max-w-116 text-lead text-muted-foreground">
-          Synapse explains one concept per short note and draws a line for every dependency — what to read first, what builds on it, what it&apos;s easily
-          confused with. It starts with large language models.
+        <p className="mt-9 max-w-120 text-lead text-muted-foreground">
+          Synapse is a map of short notes, one idea each, with a line for every <em className="font-serif text-foreground italic">you need to know this first</em>.
+          Use it to get ready for an interview, to finally work out what a KV cache is, or to write the note you wish had existed. It starts with large language
+          models.
         </p>
         <div className="mt-8 flex flex-wrap items-center gap-3">
-          <LoadGraphLink size="lg" arrow />
-          <Button asChild variant="ghost" size="lg">
-            <a href="#reading-the-map">How to read it</a>
+          <LoadGraphLink size="lg" arrow className="touch-hit" />
+          <Button asChild variant="ghost" size="lg" className="touch-hit">
+            <Link href={listHref(graph.domain.id)} prefetch={false}>
+              Start revising
+            </Link>
           </Button>
         </div>
-        <p className="mt-10 font-mono text-meta text-faint">
-          {describeCounts(totalCounts(fields))} · {plural(fields.length, "field")} ·{" "}
-          <a href={repoUrl} target="_blank" rel="noreferrer" className="rounded-chip text-muted-foreground transition-colors duration-instant hover:text-foreground">
-            github.com/{REPO.owner}/{REPO.name}
-          </a>
-        </p>
+        <p className="mt-10 font-mono text-meta text-faint">{factLine(fields)}</p>
       </div>
-      <HeroFigure {...figure} />
+      <HeroGraph data={graph} />
     </section>
   );
 }

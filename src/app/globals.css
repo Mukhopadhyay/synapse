@@ -186,6 +186,7 @@
 
   --ease-standard: cubic-bezier(0.2, 0, 0, 1);
   --ease-exit: cubic-bezier(0.4, 0, 1, 1);
+  --ease-enter: cubic-bezier(0.22, 1, 0.36, 1);
 
   --spacing-topbar: 44px;
   --spacing-panel: 440px;
@@ -291,15 +292,17 @@
 }
 .hairline-on-surface { --hairline-plate: var(--surface); }
 
-/* The landing figure sinks back as the page scrolls past it (design canvas, "sy-recede") */
-@keyframes hero-recede { to { transform: translateY(56px) scale(0.96); opacity: 0.3; } }
-@utility hero-recede {
-  @media (prefers-reduced-motion: no-preference) {
-    @supports (animation-timeline: scroll()) {
-      animation: hero-recede linear both;
-      animation-timeline: scroll(root);
-      animation-range: 0 640px;
-    }
+/* A 44px touch target on the landing page, wider than the control it sits on */
+@utility touch-hit {
+  position: relative;
+  &::before {
+    content: "";
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    width: max(100%, var(--spacing-touch));
+    height: max(100%, var(--spacing-touch));
+    translate: -50% -50%;
   }
 }
 
