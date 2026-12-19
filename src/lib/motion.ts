@@ -34,6 +34,8 @@ function cubicBezier(x1: number, y1: number, x2: number, y2: number) {
 
 export const easeStandard = cubicBezier(0.2, 0, 0, 1);
 export const easeExit = cubicBezier(0.4, 0, 1, 1);
+/** The landing hero's entrance: settles without overshoot. */
+export const easeEnter = cubicBezier(0.22, 1, 0.36, 1);
 
 export function prefersReducedMotion() {
   return typeof window !== "undefined" && window.matchMedia("(prefers-reduced-motion: reduce)").matches;

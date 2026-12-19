@@ -29,3 +29,13 @@ export function totalCounts(stats: FieldStats[]): NoteCounts {
     { total: 0, written: 0, stubs: 0, unwritten: 0 },
   );
 }
+
+/** A field's first written note a–z, by its shortest name ("RAG"), for "Read the RAG note". */
+export function firstWrittenNote(data: GraphData, domain: string) {
+  const note = data.nodes
+    .filter((node) => node.domain === domain && !node.ghost && !node.stub)
+    .sort((a, b) => a.title.localeCompare(b.title))[0];
+  if (!note) return null;
+  const label = [note.title, ...note.aliases].reduce((shortest, name) => (name.length < shortest.length ? name : shortest));
+  return { id: note.id, label };
+}

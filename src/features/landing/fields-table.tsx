@@ -14,7 +14,7 @@ const COLUMNS = [
   { key: "unwritten", label: "Unwritten" },
 ] as const;
 
-/** Section 03: one row per field in content/, counted at build time, each linking to that field's map. */
+/** Section 04: one row per field in content/, counted at build time, each linking to that field's map. */
 export function FieldsTable({ fields }: { fields: FieldStats[] }) {
   return (
     <Table className="mt-6 min-w-80">

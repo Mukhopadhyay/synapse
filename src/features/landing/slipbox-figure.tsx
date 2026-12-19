@@ -1,6 +1,6 @@
 "use client";
 
-import { Fragment, useMemo, useState, type FocusEvent } from "react";
+import { Fragment, useEffect, useMemo, useRef, useState, type FocusEvent } from "react";
 import Link from "next/link";
 
 import { Slipbox } from "@/components/hairline/slipbox";
@@ -22,16 +22,26 @@ type Props = {
 
 /**
  * Fig. 1: the field's slipbox in a frame that opens the note the figure last named, or the graph at
- * rest. It plays its tour until a pointer arrives; keyboard focus on the frame pauses it, so Enter
- * always opens what the label says. The caption under the drawing follows the card being read; it's
- * announced only while a person points at the figure, never for the tour's stops.
+ * rest. Its tour plays only while the figure is at least half on screen, and until a pointer arrives;
+ * keyboard focus on the frame pauses it, so Enter always opens what the label says. The caption under
+ * the drawing follows the card being read; it's announced only while a person points at the figure,
+ * never for the tour's stops.
  */
-export function HeroFigure({ slipbox, field, fieldNotes }: Props) {
+export function SlipboxFigure({ slipbox, field, fieldNotes }: Props) {
   const { domain, cards, start } = slipbox;
   const notes = useMemo(() => cards.map((card) => [card.slug, card.requires] as const), [cards]);
   const [reading, setReading] = useState<number | null>(null);
   const [held, setHeld] = useState(false);
   const [pointer, setPointer] = useState(false);
+  const [inView, setInView] = useState(false);
+  const figure = useRef<HTMLElement>(null);
+
+  useEffect(() => {
+    if (!figure.current) return;
+    const observer = new IntersectionObserver(([entry]) => setInView(entry.intersectionRatio >= 0.49), { threshold: [0, 0.5] });
+    observer.observe(figure.current);
+    return () => observer.disconnect();
+  }, []);
 
   const onRead = (text: string) => {
     const card = cards.findIndex((entry) => entry.slug === text.split(" ")[0]);
@@ -45,7 +55,7 @@ export function HeroFigure({ slipbox, field, fieldNotes }: Props) {
   const name = field.toLowerCase();
 
   return (
-    <figure className="min-w-0 split:hero-recede">
+    <figure ref={figure} className="min-w-0">
       <div className="group relative">
         <Link
           href={resting ? ALL_FIELDS_HREF : noteHref(domain, shown.slug)}
@@ -57,7 +67,7 @@ export function HeroFigure({ slipbox, field, fieldNotes }: Props) {
           onPointerLeave={() => setPointer(false)}
           className="relative flex h-130 items-center justify-center overflow-hidden rounded-surface border border-border px-4 pt-6 pb-18 transition-colors duration-quick ease-standard group-hover:border-border-strong max-sm:h-100"
         >
-          <Slipbox notes={notes} start={start} play={!held} onRead={onRead} className="hairline w-full max-w-132.5 max-sm:max-w-95" />
+          <Slipbox notes={notes} start={start} play={inView && !held} onRead={onRead} className="hairline w-full max-w-132.5 max-sm:max-w-95" />
           <Chip className="absolute right-3 bottom-3 text-muted-foreground transition-colors duration-instant ease-standard group-hover:bg-surface group-hover:text-foreground">
             Open graph <span aria-hidden>→</span>
           </Chip>
